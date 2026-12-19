@@ -49,11 +49,11 @@ export class Game{
  tt(x){return this.T.types[(Math.floor(x/900)*2654435761>>>0)%this.T.types.length]}
  say(t,c='#ffd23f'){this.pop.push({t,c,l:1.4,y:0})}
  add(p){this.score+=p}
- boom(){this.crash=1.2;this.crashes++;this.mult=Math.max(.4,this.mult*.8);this.shake=.5;this.vx*=.6;this.vy=-300;this.av=(Math.random()>.5?1:-1)*8;this.score*=.92;A.sfx('crash');this.say('WIPEOUT  rewards x'+this.mult.toFixed(1),'#ff5d8f');this.combo=''}
+ boom(){this.crash=1.2;this.crashes++;this.mult=Math.max(.5,this.mult*.9);this.shake=.5;this.vx*=.6;this.vy=-300;this.av=(Math.random()>.5?1:-1)*8;this.score*=.96;A.sfx('crash');this.say('WIPEOUT  rewards x'+this.mult.toFixed(1),'#ff5d8f');this.combo=''}
  step(dt){const k=this.k,T=this.T,s=this.st;this.t+=dt;if(k.Space&&!this.jl)this.jb=.14;this.jb=Math.max(0,(this.jb||0)-dt);
   const up=k.KeyW||k.ArrowUp,dn=k.KeyS||k.ArrowDown,L=k.KeyA||k.ArrowLeft,R=k.KeyD||k.ArrowRight,lean=(R?1:0)-(L?1:0);
   if(this.crash>0){this.crash-=dt;this.vy+=G*dt;this.x+=this.vx*dt;this.y+=this.vy*dt;this.ang+=this.av*dt;const g=this.gy(this.x);if(this.y>g){this.y=g;this.vy*=-.3;this.vx*=.7;this.av*=.6}
-   if(this.crash<=0){this.x+=30;this.y=this.gb(this.x);this.v=120;this.ang=this.sl(this.x);this.air=false;this.inv=1.5;this.rot=0}return}
+   if(this.crash<=0){this.x+=30;this.y=this.gb(this.x);this.v=120;this.ang=this.sl(this.x);this.air=false;this.inv=2.2;this.rot=0}return}
   this.inv=Math.max(0,this.inv-dt);this.lean+=(lean-this.lean)*Math.min(1,10*dt);
   const boosting=(k.ShiftLeft||k.ShiftRight)&&s.boost&&this.boost>0&&up;if(boosting)this.boost=Math.max(0,this.boost-dt/3);else this.boost=Math.min(1,this.boost+dt/12);
   if(!this.air){const a=this.sl(this.x),ty=this.tt(this.x),grip=GRIP[ty]+(this.u.tires||0)*.05;
@@ -63,9 +63,9 @@ export class Game{
    acc-=.0007*this.v*this.v*(.6+.4*(1-a))+DRAG[ty]*this.v*(up?.6:1);
    this.v=Math.max(0,this.v+acc*dt);if(this.v>vmax*1.5)this.v=vmax*1.5;
    // balance: rough ground wobbles the rider, A/D corrects
-   this.bal+=(Math.random()-.5)*BUMP[ty]*(this.v/500)*(1.9-s.stab*.12)*dt*9+(lean*-.9*0)+(lean?-lean*0:0);this.bal+=(-this.bal*.6+ -lean*0)*dt;
+   this.bal+=(Math.random()-.5)*BUMP[ty]*(this.v/500)*(1.9-s.stab*.12)*dt*4+(lean*-.9*0)+(lean?-lean*0:0);this.bal+=(-this.bal*.6+ -lean*0)*dt;
    if(lean)this.bal-=Math.sign(this.bal||lean)*Math.abs(lean)*dt*1.8;
-   if(Math.abs(this.bal)>1.2&&!this.inv){this.boom();return}
+   if(Math.abs(this.bal)>1.7&&!this.inv){this.boom();return}
    this.vx=this.v*Math.cos(a);this.vy=this.v*Math.sin(a);const nx=this.x+this.vx*dt,ny=this.y+this.vy*dt,g=this.gb(nx);
    const tgt=a-this.lean*-.0+(L?.4:0)*(this.v>150?1:0);this.ang+=(tgt-this.ang)*Math.min(1,14*dt);
    if(g>ny+1.5+(BUMP[ty]?0:0)&&this.v>60){this.air=true;this.x=nx;this.y=ny;this.rot=0;this.airT=0;this.av=0;this.jumps++;A.sfx('jump')}
@@ -77,10 +77,10 @@ export class Game{
    this.co-=dt;if(this.jb>0&&this.co>0){this.jb=0;this.co=0;this.vy=Math.min(this.vy,0)-(380+s.jmp*26)*.8;this.jumps++;A.sfx('jump')}this.vy+=G*dt;this.x+=this.vx*dt;this.y+=this.vy*dt;this.airT+=dt;
    const tq=(16+s.han*2.2+s.jmp*1.2)*lean;this.av+=tq*dt;if(!lean)this.av*=1-3.2*dt;this.av=Math.max(-7.5,Math.min(7.5,this.av));this.ang+=this.av*dt;this.rot+=this.av*dt;
    this.pose=k.KeyQ?1:k.KeyE?2:k.KeyF?3:0;if(this.pose){this.trickT+=dt;this.add(dt*[0,160,260,200][this.pose])}
-   const g=this.gb(this.x);
-   if(this.y>=g&&this.vy>0){const a=this.sl(this.x),d=wrap(this.ang-a),tol=(.75+s.stab*.06+s.sus*.03)*(this.pose?.5:1);
+   const g=this.gb(this.x);if(!lean&&!this.pose&&this.y>g-150&&Math.abs(this.rot)<2.5)this.av+=wrap(this.sl(this.x)-this.ang)*10*dt;
+   if(this.y>=g&&this.vy>0){const a=this.sl(this.x),d=wrap(this.ang-a),tol=(.95+s.stab*.06+s.sus*.03)*(this.pose?.75:1);
     const fl=Math.floor(Math.abs(this.rot-d)/TAU+.2),at=this.airT;this.y=g;
-    if(Math.abs(d)<tol&&!(this.inv&&0)){this.air=false;this.v=Math.max(0,this.vx*Math.cos(a)+this.vy*Math.sin(a))*(.9+s.sus*.012)*(Math.abs(d)>tol*.65?.8:1);this.ang=a+d*.3;this.pose=0;
+    if(Math.abs(d)<tol*1.5){this.air=false;this.v=Math.max(0,this.vx*Math.cos(a)+this.vy*Math.sin(a))*(.9+s.sus*.012)*(Math.abs(d)>tol?.6:Math.abs(d)>tol*.65?.85:1);this.ang=a+d*.3;this.pose=0;
      let p=0,tx=[];if(at>.5){p+=Math.floor(at*120);tx.push('AIR '+at.toFixed(1)+'s')}if(fl){p+=fl*600;this.flips+=fl;tx.push(fl+(fl>1?' FLIPS':' FLIP'))}if(this.trickT>.2){p+=Math.floor(this.trickT*120);tx.push('STYLE')}
      const clean=Math.abs(d)<tol*.4;if(clean&&at>.3){p+=150;tx.push('CLEAN')}this.trickT=0;
      if(p){this.add(p*this.mult);this.say(tx.join(' + ')+'  +'+Math.floor(p),fl||this.trickT>0?'#2ec4b6':'#ffd23f');A.sfx(fl?'trick':'land')}else A.sfx('land');
@@ -89,7 +89,7 @@ export class Game{
    }
   }
   // obstacles
-  for(const o of this.obs){if(this.inv>0||this.crash>0||Math.abs(o.x-this.x)>90)continue;const h=(o.t?14:20)*o.s,hw=(o.t?22:18)*o.s;for(const d of[-34,34]){const wx=this.x+Math.cos(this.ang)*d,wb=this.y+Math.sin(this.ang)*d;if(Math.abs(wx-o.x)<hw+10&&wb>this.gy(o.x)-h+3){if(this.v>260-s.stab*8)this.boom();else{this.v*=.5;this.x+=hw*2+24;this.inv=.5}break}}}
+  for(const o of this.obs){if(this.inv>0||this.crash>0||Math.abs(o.x-this.x)>90)continue;const h=(o.t?14:20)*o.s,hw=(o.t?22:18)*o.s;for(const d of[-34,34]){const wx=this.x+Math.cos(this.ang)*d,wb=this.y+Math.sin(this.ang)*d;if(Math.abs(wx-o.x)<hw+10&&wb>this.gy(o.x)-h+3){if(this.v>430-s.stab*10)this.boom();else{this.v*=.7;this.x+=hw*2+24;this.inv=.5}break}}}
   for(const c of this.coins)if(!c.got&&Math.abs(c.x-this.x)<46&&Math.abs(this.gy(c.x)-c.dy-(this.y-21))<52){c.got=1;this.coinsGot++;this.money+=15;this.add(40);A.sfx('coin')}
   if(this.x>=T.len){this.finish(true)}
   A.ride(this.v||Math.hypot(this.vx,this.vy),!this.air&&this.crash<=0);
