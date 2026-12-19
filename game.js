@@ -1,11 +1,11 @@
 import {BIKES,UPS,TRAILS} from './data.js';
 import * as A from './audio.js';
-const G=1500,TAU=Math.PI*2,wrap=a=>{a%=TAU;return a>Math.PI?a-TAU:a<-Math.PI?a+TAU:a};
+const G=1000,GS=1500,TAU=Math.PI*2,wrap=a=>{a%=TAU;return a>Math.PI?a-TAU:a<-Math.PI?a+TAU:a};
 const GRIP=[1,.8,.6,.9],DRAG=[0,.05,.25,.08],BUMP=[0,.3,.2,1];
 export const bstat=(bike,u,i)=>Math.min(12,BIKES.find(b=>b.id===bike).s[i]+UPS.reduce((a,p)=>a+(p.s===i?(u[p.id]||0)*.8:0),0));
 
-export function drawBike(c,x,y,ang,col,pose=0,lean=0,u={}){
- c.save();c.translate(x,y-14);c.rotate(ang+(pose==1?.55:0));const tw=3+(u.tires||0)*.9;
+export function drawBike(c,x,y,ang,col,pose=0,lean=0,u={},Z=1){
+ c.save();c.translate(x,y-14*Z);c.scale(Z,Z);c.rotate(ang+(pose==1?.55:0));const tw=3+(u.tires||0)*.9;
  const wheel=(wx)=>{c.strokeStyle='#1a1033';c.lineWidth=tw;c.beginPath();c.arc(wx,0,14,0,TAU);c.stroke();c.lineWidth=1.5;c.beginPath();c.moveTo(wx-12,0);c.lineTo(wx+12,0);c.moveTo(wx,-12);c.lineTo(wx,12);c.stroke()};
  wheel(-23);wheel(23);
  c.lineCap='round';c.strokeStyle=col;c.lineWidth=5;c.beginPath();c.moveTo(-23,0);c.lineTo(-4,-18);c.lineTo(14,-20);c.lineTo(23,0);c.moveTo(-4,-18);c.lineTo(0,0);c.lineTo(-23,0);c.stroke();
@@ -16,7 +16,7 @@ export function drawBike(c,x,y,ang,col,pose=0,lean=0,u={}){
  if(u.drive>=2){c.fillStyle='#ff7a1a';c.beginPath();c.arc(0,0,6,0,TAU);c.fill()}
  c.restore();
  // rider
- c.save();c.translate(x,y-14);c.rotate(ang);c.lineCap='round';c.lineJoin='round';
+ c.save();c.translate(x,y-14*Z);c.scale(Z,Z);c.rotate(ang);c.lineCap='round';c.lineJoin='round';
  const sk='#ffd9b0',sh='#fff4e0',pt='#1a1033',hl='#ff5d8f';
  let hx=0,hy=-34,ax=14,ay=-30,fx=-1,fy=-6;
  if(pose==2){c.rotate(0);hx=-16;hy=-26;ax=30;ay=-20}
@@ -29,7 +29,7 @@ export function drawBike(c,x,y,ang,col,pose=0,lean=0,u={}){
 export class Game{
  constructor(cv,h){this.cv=cv;this.c=cv.getContext('2d');this.h=h;this.k={};this.on=false;this.parts=[];this.pop=[];
   addEventListener('keydown',e=>{if(!this.on)return;if(['Space','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();this.k[e.code]=1;if(e.code=='KeyR')this.reset();if(e.code=='Escape')this.finish(false)});
-  addEventListener('keyup',e=>this.k[e.code]=0);addEventListener('resize',()=>this.size());this.size()}
+  addEventListener('keyup',e=>this.k[e.code]=0);addEventListener('resize',()=>this.size());addEventListener('blur',()=>this.k={});this.size()}
  size(){const d=devicePixelRatio||1;this.cv.width=innerWidth*d;this.cv.height=innerHeight*d;this.sc=this.cv.height/720}
  start(T,bike,u,S){this.T=T;this.bike=bike;this.u=u;this.S=S;this.col=BIKES.find(b=>b.id===bike).c;
   const s=i=>bstat(bike,u,i);this.st={top:430+s(0)*48,acc:110+s(1)*26,han:12+s(2)*2.6,sus:s(3),jmp:s(4),stab:s(5),brk:380+s(6)*55,boost:(u.drive||0)>=2};
@@ -40,7 +40,7 @@ export class Game{
   for(let x=1300;x<T.len-300;x+=T.obs*(.7+rnd()*.7))if(!this.ramps.some(q=>x>q-260&&x<q+260))this.obs.push({x,t:rnd()<.5?0:1,s:.8+rnd()*.5});
   for(let x=1000;x<T.len;x+=600+rnd()*400)this.coins.push({x,dy:30,got:0});
   this.h_=h;this.ph=ph;this.reset();this.on=true}
- reset(){const T=this.T;Object.assign(this,{x:80,v:0,vx:0,vy:0,ang:0,av:0,air:false,rot:0,crash:0,inv:0,score:0,money:0,mult:1,crashes:0,t:0,airT:0,bestAir:0,jumps:0,flips:0,coinsGot:0,boost:1,pose:0,lean:0,bal:0,combo:'',trickT:0,fin:false,shake:0});
+ reset(){const T=this.T;Object.assign(this,{x:80,v:0,vx:0,vy:0,ang:0,av:0,air:false,rot:0,crash:0,inv:0,score:0,money:0,mult:1,crashes:0,t:0,airT:0,bestAir:0,jumps:0,flips:0,coinsGot:0,boost:1,pose:0,lean:0,bal:0,combo:'',trickT:0,fin:false,shake:0,jb:0,co:0,jl:0});
   this.y=this.gy(this.x);this.cx=this.x;this.cy=this.y;this.parts=[];this.pop=[];this.coins.forEach(c=>c.got=0)}
  gy(x){const i=Math.max(0,x/10),a=Math.floor(i),f=i-a,h=this.h_;return h[a]*(1-f)+h[Math.min(a+1,h.length-1)]*f}
  sl(x){return Math.atan2(this.gy(x+7)-this.gy(x-7),14)}
@@ -48,14 +48,14 @@ export class Game{
  say(t,c='#ffd23f'){this.pop.push({t,c,l:1.4,y:0})}
  add(p){this.score+=p}
  boom(){this.crash=1.2;this.crashes++;this.mult=Math.max(.4,this.mult*.8);this.shake=.5;this.vx*=.6;this.vy=-300;this.av=(Math.random()>.5?1:-1)*8;this.score*=.92;A.sfx('crash');this.say('WIPEOUT  rewards x'+this.mult.toFixed(1),'#ff5d8f');this.combo=''}
- step(dt){const k=this.k,T=this.T,s=this.st;this.t+=dt;
+ step(dt){const k=this.k,T=this.T,s=this.st;this.t+=dt;if(k.Space&&!this.jl)this.jb=.14;this.jb=Math.max(0,(this.jb||0)-dt);
   const up=k.KeyW||k.ArrowUp,dn=k.KeyS||k.ArrowDown,L=k.KeyA||k.ArrowLeft,R=k.KeyD||k.ArrowRight,lean=(R?1:0)-(L?1:0);
   if(this.crash>0){this.crash-=dt;this.vy+=G*dt;this.x+=this.vx*dt;this.y+=this.vy*dt;this.ang+=this.av*dt;const g=this.gy(this.x);if(this.y>g){this.y=g;this.vy*=-.3;this.vx*=.7;this.av*=.6}
    if(this.crash<=0){this.x+=30;this.y=this.gy(this.x);this.v=120;this.ang=this.sl(this.x);this.air=false;this.inv=1.5;this.rot=0}return}
   this.inv=Math.max(0,this.inv-dt);this.lean+=(lean-this.lean)*Math.min(1,10*dt);
-  const boosting=k.ShiftLeft&&s.boost&&this.boost>0&&up;if(boosting)this.boost=Math.max(0,this.boost-dt/3);else this.boost=Math.min(1,this.boost+dt/12);
+  const boosting=(k.ShiftLeft||k.ShiftRight)&&s.boost&&this.boost>0&&up;if(boosting)this.boost=Math.max(0,this.boost-dt/3);else this.boost=Math.min(1,this.boost+dt/12);
   if(!this.air){const a=this.sl(this.x),ty=this.tt(this.x),grip=GRIP[ty]+(this.u.tires||0)*.05;
-   let acc=G*Math.sin(a)*.8,vmax=s.top*(boosting?1.3:1)*(ty==2?.8:1);
+   let acc=GS*Math.sin(a)*.8,vmax=s.top*(boosting?1.3:1)*(ty==2?.8:1);
    if(up)acc+=(s.acc+(boosting?420:0))*Math.max(0,1-this.v/vmax)*grip;
    if(dn)acc-=s.brk*Math.min(1,grip+.2);
    acc-=.0007*this.v*this.v*(.6+.4*(1-a))+DRAG[ty]*this.v*(up?.6:1);
@@ -63,20 +63,20 @@ export class Game{
    // balance: rough ground wobbles the rider, A/D corrects
    this.bal+=(Math.random()-.5)*BUMP[ty]*(this.v/500)*(1.9-s.stab*.12)*dt*9+(lean*-.9*0)+(lean?-lean*0:0);this.bal+=(-this.bal*.6+ -lean*0)*dt;
    if(lean)this.bal-=Math.sign(this.bal||lean)*Math.abs(lean)*dt*1.8;
-   if(Math.abs(this.bal)>1&&!this.inv){this.boom();return}
+   if(Math.abs(this.bal)>1.2&&!this.inv){this.boom();return}
    this.vx=this.v*Math.cos(a);this.vy=this.v*Math.sin(a);const nx=this.x+this.vx*dt,ny=this.y+this.vy*dt,g=this.gy(nx);
-   const tgt=a-this.lean*-.0+(L?.25:0)*(this.v>150?1:0);this.ang+=(tgt-this.ang)*Math.min(1,14*dt);
+   const tgt=a-this.lean*-.0+(L?.4:0)*(this.v>150?1:0);this.ang+=(tgt-this.ang)*Math.min(1,14*dt);
    if(g>ny+1.5+(BUMP[ty]?0:0)&&this.v>60){this.air=true;this.x=nx;this.y=ny;this.rot=0;this.airT=0;this.av=0;this.jumps++;A.sfx('jump')}
    else{this.x=nx;this.y=g}
-   if(k.Space&&!this.jl){this.air=true;this.vy-=380+s.jmp*26;this.vx=this.v*Math.cos(a);this.rot=0;this.airT=0;this.av=0;this.jumps++;A.sfx('jump');this.y-=2}
+   this.co=.1;if(this.jb>0){this.jb=0;this.air=true;this.vy-=380+s.jmp*26;this.vx=this.v*Math.cos(a);this.rot=0;this.airT=0;this.av=0;this.jumps++;A.sfx('jump');this.y-=2}
    if(this.v>200&&Math.random()<dt*30)this.parts.push({x:this.x-20,y:this.y,vx:-this.v*.2,vy:-40-Math.random()*60,l:.6,c:ty==2?'#4a3020':'#d9b98a'});
    this.add(this.v*dt*.012+this.vx*dt*.1)
   }else{
-   this.vy+=G*dt;this.x+=this.vx*dt;this.y+=this.vy*dt;this.airT+=dt;
-   const tq=(12+s.han*2.2+s.jmp*1.2)*lean;this.av+=tq*dt;if(!lean)this.av*=1-1.5*dt;this.av=Math.max(-7.5,Math.min(7.5,this.av));this.ang+=this.av*dt;this.rot+=this.av*dt;
+   this.co-=dt;if(this.jb>0&&this.co>0){this.jb=0;this.co=0;this.vy=Math.min(this.vy,0)-(380+s.jmp*26)*.8;this.jumps++;A.sfx('jump')}this.vy+=G*dt;this.x+=this.vx*dt;this.y+=this.vy*dt;this.airT+=dt;
+   const tq=(16+s.han*2.2+s.jmp*1.2)*lean;this.av+=tq*dt;if(!lean)this.av*=1-3.2*dt;this.av=Math.max(-7.5,Math.min(7.5,this.av));this.ang+=this.av*dt;this.rot+=this.av*dt;
    this.pose=k.KeyQ?1:k.KeyE?2:0;if(this.pose){this.trickT+=dt;this.add(dt*(this.pose==1?160:260))}
    const g=this.gy(this.x);
-   if(this.y>=g&&this.vy>0){const a=this.sl(this.x),d=wrap(this.ang-a),tol=(.62+s.stab*.06+s.sus*.03)*(this.pose?.5:1);
+   if(this.y>=g&&this.vy>0){const a=this.sl(this.x),d=wrap(this.ang-a),tol=(.75+s.stab*.06+s.sus*.03)*(this.pose?.5:1);
     const fl=Math.floor(Math.abs(this.rot-d)/TAU+.2),at=this.airT;this.y=g;
     if(Math.abs(d)<tol&&!(this.inv&&0)){this.air=false;this.v=Math.max(0,this.vx*Math.cos(a)+this.vy*Math.sin(a))*(.9+s.sus*.012)*(Math.abs(d)>tol*.65?.8:1);this.ang=a+d*.3;this.pose=0;
      let p=0,tx=[];if(at>.5){p+=Math.floor(at*120);tx.push('AIR '+at.toFixed(1)+'s')}if(fl){p+=fl*600;this.flips+=fl;tx.push(fl+(fl>1?' FLIPS':' FLIP'))}if(this.trickT>.2){p+=Math.floor(this.trickT*120);tx.push('STYLE')}
@@ -88,7 +88,7 @@ export class Game{
   }
   // obstacles
   for(const o of this.obs){if(Math.abs(o.x-this.x)<22*o.s&&!this.inv&&this.crash<=0){const h=(o.t?14:20)*o.s;if(this.y>this.gy(o.x)-h+2){if(this.v>260-s.stab*8){this.boom()}else{this.v*=.5;this.x+=26;this.inv=.5}}}}
-  for(const c of this.coins)if(!c.got&&Math.abs(c.x-this.x)<34&&Math.abs(this.gy(c.x)-c.dy-(this.y-14))<40){c.got=1;this.coinsGot++;this.money+=15;this.add(40);A.sfx('coin')}
+  for(const c of this.coins)if(!c.got&&Math.abs(c.x-this.x)<46&&Math.abs(this.gy(c.x)-c.dy-(this.y-21))<52){c.got=1;this.coinsGot++;this.money+=15;this.add(40);A.sfx('coin')}
   if(this.x>=T.len){this.finish(true)}
   A.ride(this.v||Math.hypot(this.vx,this.vy),!this.air&&this.crash<=0);
   this.jl=k.Space;this.shake=Math.max(0,this.shake-dt)}
@@ -120,7 +120,7 @@ export class Game{
   // finish
   const fx=T.len,fy=this.gy(fx);c.fillStyle='#1a1033';c.fillRect(fx-4,fy-150,8,150);c.fillRect(fx+196,fy-150,8,150);for(let i=0;i<20;i++){c.fillStyle=i%2?'#fff4e0':'#1a1033';c.fillRect(fx+i*10,fy-150,10,24)}
   for(const p of this.parts){c.globalAlpha=Math.max(0,p.l);c.fillStyle=p.c;c.beginPath();c.arc(p.x,p.y,4,0,TAU);c.fill()}c.globalAlpha=1;
-  if(!(this.inv>0&&Math.floor(this.t*14)%2))drawBike(c,this.x,this.y,this.ang,this.col,this.air?this.pose:0,this.lean,this.u);
+  if(!(this.inv>0&&Math.floor(this.t*14)%2))drawBike(c,this.x,this.y,this.ang,this.col,this.air?this.pose:0,this.lean,this.u,1.5);
   c.restore();
   // speed lines
   if(sp>520){c.strokeStyle='rgba(255,255,255,.25)';c.lineWidth=2;for(let i=0;i<14;i++){const y=(i*53+this.t*900)%H,x=(i*191)%W;c.beginPath();c.moveTo(x,y);c.lineTo(x+60+sp*.05,y);c.stroke()}}
