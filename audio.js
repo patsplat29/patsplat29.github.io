@@ -1,0 +1,11 @@
+let ac,mg,sg,wf,wg,S;const N=()=>{const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;return b};
+export function initAudio(set){S=set;if(ac)return ac.resume();ac=new AudioContext();mg=ac.createGain();sg=ac.createGain();mg.connect(ac.destination);sg.connect(ac.destination);applyVol();
+const n=ac.createBufferSource();n.buffer=N();n.loop=true;wf=ac.createBiquadFilter();wf.type='bandpass';wg=ac.createGain();wg.gain.value=0;n.connect(wf).connect(wg).connect(sg);n.start();
+let step=0;const sc=[0,3,5,7,10,12,15];setInterval(()=>{if(!ac||S.mus<=0)return;const f=110*Math.pow(2,sc[(step*3+(step>>3))%7]/12);tone(f,f,.22,'triangle',.5,mg);if(step%2==0)tone(f*4,f*4,.1,'square',.08,mg);step++},230);
+setInterval(()=>{if(Math.random()<.5){const f=2200+Math.random()*1500;tone(f,f*1.4,.12,'sine',.12,sg);setTimeout(()=>tone(f*1.1,f*1.5,.1,'sine',.1,sg),140)}},2600)}
+export function applyVol(){if(!ac)return;mg.gain.value=S.mus*.35;sg.gain.value=S.sfx}
+function tone(a,b,d,t='sine',g=.3,out=sg){if(!ac)return;const o=ac.createOscillator(),v=ac.createGain();o.type=t;o.frequency.setValueAtTime(a,ac.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(20,b),ac.currentTime+d);v.gain.setValueAtTime(g,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(v).connect(out);o.start();o.stop(ac.currentTime+d)}
+function burst(d,f,g){if(!ac)return;const s=ac.createBufferSource();s.buffer=N();const l=ac.createBiquadFilter();l.frequency.value=f;const v=ac.createGain();v.gain.setValueAtTime(g,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);s.connect(l).connect(v).connect(sg);s.start();s.stop(ac.currentTime+d)}
+export function sfx(t){if(!ac)return;({click:()=>tone(520,780,.08,'square',.12),buy:()=>{tone(500,1000,.12,'square',.15);setTimeout(()=>tone(800,1400,.15,'square',.15),90)},jump:()=>tone(200,520,.18,'triangle',.3),land:()=>burst(.18,500,.7),crash:()=>{burst(.5,900,1);tone(120,40,.4,'sawtooth',.3)},coin:()=>tone(900,1500,.1,'square',.12),trick:()=>tone(600,1200,.15,'triangle',.25)})[t]?.()}
+export function ride(v,grounded){if(!ac)return;wg.gain.value=Math.min(.5,v/1400)*(grounded?1:.45);wf.frequency.value=300+v*1.4}
+export function hush(){if(wg)wg.gain.value=0}
